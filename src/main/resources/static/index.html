@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Smart Links</title>
+    <style>
+        body {
+          margin: 0;
+          height: 100vh;
+          background: linear-gradient(135deg, #667eea, #764ba2);
+          font-family: Arial;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+        }
+
+        .card {
+          background: white;
+          width: 420px;
+          padding: 25px;
+          border-radius: 14px;
+          box-shadow: 0 15px 30px rgba(0,0,0,0.2);
+        }
+
+        h2 {
+          text-align: center;
+          margin-bottom: 15px;
+        }
+
+        input {
+          width: 100%;
+          padding: 12px;
+          margin-bottom: 10px;
+          border-radius: 6px;
+          border: 1px solid #ccc;
+        }
+
+        button {
+          padding: 10px 15px;
+          border: none;
+          border-radius: 6px;
+          cursor: pointer;
+          font-weight: bold;
+        }
+
+        .save-btn {
+          width: 100%;
+          background: #667eea;
+          color: white;
+          margin-bottom: 10px;
+        }
+
+        .row {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          background: #f4f6f8;
+          padding: 8px;
+          border-radius: 6px;
+          margin-bottom: 8px;
+        }
+
+        .row a {
+          text-decoration: none;
+          color: #333;
+          font-weight: bold;
+          flex: 1;
+        }
+
+        .row button {
+          margin-left: 5px;
+          background: #e2e8f0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>🔗 Smart Links</h2>
+
+    <input id="name" placeholder="Website name">
+    <input id="url" placeholder="Website URL">
+    <button class="save-btn" onclick="save()">Save / Update</button>
+
+    <div id="links"></div>
+</div>
+
+<script>
+    function save() {
+      const name = document.getElementById("name").value;
+      const url = document.getElementById("url").value;
+
+      fetch("/api/links", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({name, originalUrl: url})
+      }).then(() => {
+        document.getElementById("name").value = "";
+        document.getElementById("url").value = "";
+        load();
+      });
+    }
+
+    function edit(item) {
+      document.getElementById("name").value = item.name;
+      document.getElementById("url").value = item.originalUrl;
+    }
+
+    function del(id) {
+      fetch("/api/links/" + id, { method: "DELETE" })
+        .then(() => load());
+    }
+
+    function load() {
+      fetch("/api/links")
+        .then(res => res.json())
+        .then(data => {
+          const div = document.getElementById("links");
+          div.innerHTML = "";
+
+          data.forEach(item => {
+            const row = document.createElement("div");
+            row.className = "row";
+
+            const a = document.createElement("a");
+            a.href = "/api/go/" + item.name;
+            a.target = "_blank";
+            a.innerText = item.name;
+
+            const editBtn = document.createElement("button");
+            editBtn.innerText = "Edit";
+            editBtn.onclick = () => edit(item);
+
+            const delBtn = document.createElement("button");
+            delBtn.innerText = "Delete";
+            delBtn.onclick = () => del(item.id);
+
+            row.appendChild(a);
+            row.appendChild(editBtn);
+            row.appendChild(delBtn);
+            div.appendChild(row);
+          });
+        });
+    }
+
+    load();
+</script>
+
+</body>
+</html>
